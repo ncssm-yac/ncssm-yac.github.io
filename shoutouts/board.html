@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YAC Kudos Board</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/yakety.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font-family:Montserrat,Verdana,sans-serif;background:#C4975F;color:#1C2633}
+.dot{width:10px;height:10px;border-radius:50%;background:#D57E00;flex:none;display:inline-block}
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:#1C2633;z-index:30;padding:16px}
+#gate form{background:#F7F5F0;border-radius:16px;padding:28px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:14px}
+#gate h1{margin:0;font-size:24px}
+#gate input{font:inherit;font-size:18px;padding:12px 14px;border:2px solid #E2E6EC;border-radius:10px}
+#gate button{font:inherit;font-weight:700;background:#346094;color:#fff;border:0;border-radius:999px;padding:12px 20px;cursor:pointer}
+#gateMsg{color:#A05F00;font-weight:700;min-height:1.4em;margin:0}
+/* ---------- board (hosts only, projector): a cork bulletin board, single look ---------- */
+#board{position:fixed;inset:0;z-index:5;overflow:hidden;color-scheme:light;display:flex;flex-direction:column;box-sizing:border-box;
+  background-color:#C4975F;
+  background-image:radial-gradient(rgba(90,55,20,.28) 1.2px,transparent 1.6px),radial-gradient(rgba(255,235,200,.22) 1px,transparent 1.5px),radial-gradient(rgba(70,40,10,.18) 2px,transparent 2.6px);
+  background-size:13px 13px,19px 19px,41px 41px;background-position:0 0,7px 9px,3px 21px;
+  box-shadow:inset 0 0 0 14px #7A4E25,inset 0 0 0 18px #5E3A19,inset 0 0 60px rgba(60,30,5,.45);
+  padding:calc(env(safe-area-inset-top,0px) + 30px) max(34px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(34px,env(safe-area-inset-left,0px))}
+.bb-head{display:flex;justify-content:center;align-items:flex-start;position:relative;padding-bottom:8px}
+.bb-banner{background:#F7F5F0;color:#1C2633;padding:12px 28px 14px;transform:rotate(-1.2deg);box-shadow:0 6px 14px rgba(50,25,5,.35);display:flex;align-items:center;gap:14px;position:relative;max-width:100%;box-sizing:border-box}
+.bb-banner::before,.bb-banner::after{content:"";position:absolute;top:-10px;width:70px;height:22px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.bb-banner::before{left:-18px;transform:rotate(-28deg)}.bb-banner::after{right:-18px;transform:rotate(26deg)}
+.bb-banner h1{margin:0;font-size:clamp(26px,3.6vw,56px);letter-spacing:-1px;color:#1C2633;text-wrap:balance}
+.bb-banner .dot{width:16px;height:16px}
+.bb-tools{position:absolute;right:0;top:0;display:flex;gap:6px;opacity:.35;transition:opacity .2s}
+.bb-tools:hover,.bb-tools:focus-within{opacity:1}
+.bb-tools button{background:rgba(28,38,51,.75);color:#F7F5F0;border:0;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.bb-wall{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;margin-top:6px;user-select:none;-webkit-user-select:none}
+.bb-wall.dragging{cursor:grabbing}
+.bb-canvas{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.bb-canvas.glide{transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+.bb-zoom{position:absolute;right:calc(max(34px,env(safe-area-inset-right,0px)) + 6px);bottom:calc(env(safe-area-inset-bottom,0px) + 30px);display:flex;gap:6px;z-index:3;flex-wrap:wrap;justify-content:flex-end}
+.bb-zoom button{background:#1C2633;color:#F7F5F0;border:0;border-radius:999px;min-width:40px;height:40px;padding:0 14px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 10px rgba(40,20,5,.4)}
+.bb-zoom button[aria-pressed="true"]{background:#D57E00}
+.note.focus{outline:4px solid #D57E00;outline-offset:6px}
+.note{position:absolute;background:var(--c);color:#1C2633;width:var(--w);box-sizing:border-box;padding:22px 16px 14px;transform:rotate(var(--r)) translateY(var(--y));
+  box-shadow:0 1px 1px rgba(0,0,0,.12),0 10px 18px -6px rgba(50,25,5,.5);display:flex;flex-direction:column;gap:8px;cursor:pointer;border-radius:3px;
+  transition:transform .25s ease,box-shadow .25s ease;animation:pinIn .5s cubic-bezier(.2,1.3,.4,1) both}
+.note:hover,.note.focus{transform:rotate(0) scale(1.04);z-index:2;box-shadow:0 18px 30px -8px rgba(50,25,5,.55)}
+.note.pin::before{content:"";position:absolute;top:6px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff8 0 18%,var(--p) 22%);box-shadow:0 3px 4px rgba(0,0,0,.35)}
+.note.tape::before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:24px;margin-left:-42px;background:rgba(255,255,255,.55);transform:rotate(calc(var(--r) * -2));box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.note .to{font-size:var(--fs);font-weight:800;line-height:1.02;letter-spacing:-.5px;overflow-wrap:anywhere;text-wrap:balance}
+.note img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;background:#fff}
+.note .e{font-size:calc(var(--fs) * 1.6);line-height:1}
+.note .why{font-size:var(--bs);line-height:1.35;font-weight:500;overflow-wrap:anywhere}
+.note .from{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#5A6878}
+.bb-empty{background:#F7F5F0;color:#1C2633;padding:28px;max-width:440px;transform:rotate(1.5deg);box-shadow:0 10px 18px -6px rgba(50,25,5,.5);text-align:center}
+.bb-empty strong{display:block;font-size:22px;margin-bottom:6px}
+@keyframes pinIn{from{opacity:0;transform:rotate(var(--r)) translateY(-30px) scale(.9)}to{opacity:1}}
+
+#spot{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,28,40,.84);z-index:20;padding:24px;box-sizing:border-box}
+.spotcard{background:#F7F5F0;color:#1C2633;border-radius:24px;padding:clamp(28px,4vw,64px);max-width:min(1100px,100%);max-height:100%;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(10px,1.6vw,22px);border-top:8px solid #D57E00;animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+.spotcard .e{font-size:clamp(72px,11vw,180px);line-height:1;animation:wobble 1.6s ease-in-out .5s both}
+.spotcard img{max-height:38vh;max-width:100%;align-self:flex-start;border-radius:16px}
+.spotcard .lbl{font-size:clamp(12px,1.2vw,20px);font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#346094}
+.spotcard .to{font-size:clamp(36px,5.6vw,104px);font-weight:700;line-height:1.02;letter-spacing:-2px;overflow-wrap:anywhere;text-wrap:balance}
+.spotcard .why{font-size:clamp(20px,2.6vw,44px);line-height:1.3;overflow-wrap:anywhere}
+.spotcard .from{font-size:clamp(14px,1.4vw,24px);font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#5A6878}
+.spotcard .from em{font-style:normal;color:#A05F00}
+@keyframes pop{0%{transform:scale(.4) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes wobble{0%,100%{transform:none}25%{transform:rotate(-12deg) scale(1.1)}60%{transform:rotate(8deg) scale(1.05)}}
+.burst{position:fixed;z-index:21;pointer-events:none;font-size:var(--s,40px);left:var(--x);bottom:-80px;animation:rise var(--d,3s) cubic-bezier(.2,.7,.3,1) var(--delay,0s) forwards}
+@keyframes rise{0%{transform:translate(0,0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translate(var(--dx,0),-115vh) rotate(var(--r,0deg));opacity:0}}
+@media (prefers-reduced-motion: reduce){.spotcard,.spotcard .e,.tile{animation:none}.burst{display:none}}
+</style>
+</head>
+<body>
+<div id="gate">
+  <form id="gateForm">
+    <h1>YAC kudos board</h1>
+    <p style="margin:0;color:#5A6878">Hosts only. Enter the host passcode to open the board.</p>
+    <input id="code" type="password" autocomplete="current-password" aria-label="Host passcode" placeholder="Passcode">
+    <button type="submit">Open the board</button>
+    <p id="gateMsg" role="status"></p>
+  </form>
+</div>
+<section id="board">
+  <header class="bb-head">
+    <div class="bb-banner"><span class="dot"></span><h1>Who are we thankful for?</h1></div>
+    <div class="bb-tools"><button type="button" id="bFull">Full screen</button></div>
+  </header>
+  <div class="bb-wall" id="wallView" aria-label="Kudos board. Drag to pan, scroll or pinch to zoom.">
+    <div class="bb-canvas" id="wall"></div>
+  </div>
+  <div class="bb-zoom" role="toolbar" aria-label="Board view">
+    <button type="button" id="zOut" aria-label="Zoom out">−</button>
+    <button type="button" id="zFit">See everyone</button>
+    <button type="button" id="zIn" aria-label="Zoom in">+</button>
+    <button type="button" id="zTour" aria-pressed="false">Tour</button>
+  </div>
+</section>
+<div id="spot" hidden></div>
+<script src="config.js"></script>
+<script>
+(() => {
+  const C = window.YAC, $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const dd = new Date(), today = dd.getFullYear()+"-"+String(dd.getMonth()+1).padStart(2,"0")+"-"+String(dd.getDate()).padStart(2,"0");
+  const okGif = u => typeof u === "string" && /^gifs\/[a-z0-9-]+\.gif$/.test(u) ? u : null;
+  let rows = [], code = "", primed = false; const seen = new Set();
+  const items = () => rows.map(r => ({ key: "r" + r.id, to: r.to_name, why: r.why, emoji: r.emoji, gif: okGif(r.gif), from: r.from_name || "A council member", at: Date.parse(r.created_at) || 0 }));
+  const fromName = d => d.from;
+  const view = "board";
+  const NOTE_C = ["#FFF6B8","#FFFFFF","#DCEBF8","#FFE3C4","#FAD6E1","#E0F0D2","#F7F5F0"];
+  const PIN_C = ["#D57E00","#346094","#C8323C","#4B8B2A","#853175"];
+  function hash(str){ let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  /* pan / zoom state */
+  const cam = { x: 0, y: 0, s: 1, touched: false, W: 0, H: 0 };
+  let tourOn = false, tourIdx = -1, tourT = 0, layout = [];
+  function applyView(glide){ const c = $("wall"); c.classList.toggle("glide", !!glide); c.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.s + ")"; }
+  function vp(){ const r = $("wallView").getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, t: r.top }; }
+  function fit(glide){ const v = vp(); if (!cam.W) return; cam.s = Math.min(v.w / cam.W, v.h / cam.H) * 0.96; cam.x = (v.w - cam.W * cam.s) / 2; cam.y = (v.h - cam.H * cam.s) / 2; applyView(glide); }
+  function zoomAt(f, cx, cy, glide){ const v = vp(); cx = cx == null ? v.w / 2 : cx; cy = cy == null ? v.h / 2 : cy;
+    const ns = Math.max(0.15, Math.min(4, cam.s * f)); cam.x = cx - (cx - cam.x) * ns / cam.s; cam.y = cy - (cy - cam.y) * ns / cam.s; cam.s = ns; applyView(glide); }
+  function focusNote(i){
+    const n = layout[i]; if (!n) return; const v = vp();
+    document.querySelectorAll(".note.focus").forEach(x => x.classList.remove("focus")); n.el.classList.add("focus");
+    cam.s = Math.min(2.4, Math.min(v.w / (n.w + 120), v.h / (n.h + 120)));
+    cam.x = v.w / 2 - (n.x + n.w / 2) * cam.s; cam.y = v.h / 2 - (n.y + n.h / 2) * cam.s; cam.touched = true; applyView(true);
+  }
+  function stopTour(){ tourOn = false; clearTimeout(tourT); $("zTour").setAttribute("aria-pressed","false"); $("zTour").textContent = "Tour"; }
+  function tourStep(d){ if (!layout.length) return; tourIdx = (tourIdx + d + layout.length) % layout.length; focusNote(tourIdx); clearTimeout(tourT); if (tourOn) tourT = setTimeout(() => tourStep(1), 6500); }
+  $("zTour").onclick = () => { if (tourOn) { stopTour(); return; } tourOn = true; $("zTour").setAttribute("aria-pressed","true"); $("zTour").textContent = "Stop tour"; tourStep(tourIdx < 0 ? 1 : 1); };
+  $("zIn").onclick = () => { stopTour(); cam.touched = true; zoomAt(1.35, null, null, true); };
+  $("zOut").onclick = () => { stopTour(); cam.touched = true; zoomAt(1 / 1.35, null, null, true); };
+  $("zFit").onclick = () => { stopTour(); cam.touched = false; document.querySelectorAll(".note.focus").forEach(x => x.classList.remove("focus")); fit(true); };
+
+  (function wirePanZoom(){
+    const wv = $("wallView"); const pts = new Map(); let start = null, moved = false, pinch = null;
+    wv.addEventListener("wheel", ev => { ev.preventDefault(); stopTour(); cam.touched = true; const v = vp();
+      if (ev.ctrlKey || !ev.shiftKey) zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0015)), ev.clientX - v.l, ev.clientY - v.t, false);
+      else { cam.x -= ev.deltaX || ev.deltaY; applyView(false); } }, { passive: false });
+    wv.addEventListener("pointerdown", ev => { wv.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pts.size === 1) { start = { x: ev.clientX, y: ev.clientY, vx: cam.x, vy: cam.y, target: ev.target }; moved = false; }
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: cam.s }; } });
+    wv.addEventListener("pointermove", ev => { if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const v = vp(); const d = Math.hypot(a.x - b.x, a.y - b.y);
+        zoomAt((pinch.s * d / pinch.d) / cam.s, (a.x + b.x) / 2 - v.l, (a.y + b.y) / 2 - v.t, false); moved = true; stopTour(); cam.touched = true; return; }
+      if (start) { const dx = ev.clientX - start.x, dy = ev.clientY - start.y; if (Math.hypot(dx, dy) > 5) { moved = true; wv.classList.add("dragging"); stopTour(); cam.touched = true; }
+        if (moved) { cam.x = start.vx + dx; cam.y = start.vy + dy; applyView(false); } } });
+    const end = ev => { pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
+      if (pts.size === 0) { wv.classList.remove("dragging");
+        if (start && !moved) { const note = start.target.closest && start.target.closest(".note"); if (note) { const i = layout.findIndex(n => n.el === note); if (i >= 0) { stopTour(); tourIdx = i; focusNote(i); } } }
+        start = null; } };
+    wv.addEventListener("pointerup", end); wv.addEventListener("pointercancel", end);
+    addEventListener("resize", () => { if (!$("board").hidden) { if (!cam.touched) fit(false); } });
+    document.addEventListener("keydown", ev => { if ($("board").hidden || !$("spot").hidden) return;
+      if (ev.key === "+" || ev.key === "=") { cam.touched = true; zoomAt(1.25, null, null, true); }
+      else if (ev.key === "-") { cam.touched = true; zoomAt(0.8, null, null, true); }
+      else if (ev.key === "0") $("zFit").click();
+      else if (ev.key === "ArrowRight") { ev.preventDefault(); tourStep(1); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); tourStep(-1); } });
+  })();
+
+  function renderBoard(){
+    const v = items().slice().sort((a,b) => a.at - b.at);
+    const w = $("wall"); w.replaceChildren(); layout = [];
+    if (!v.length) { const e = el("div","bb-empty"); e.style.position = "absolute"; e.append(el("strong",null,"The board is ready"), el("span",null,"Shoutouts appear here, and each new one pops up big as it arrives.")); w.append(e);
+      cam.W = 460; cam.H = 200; if (!cam.touched) fit(false); return; }
+    const focusedKey = document.querySelector(".note.focus") && document.querySelector(".note.focus").dataset.key;
+    v.forEach((d, i) => {
+      const h = hash(d.key + "|n");
+      const size = [230, 260, 290, 330][h % 4];
+      const t = el("div","note " + ((h >>> 3) % 3 === 0 ? "tape" : "pin")); t.dataset.key = d.key;
+      t.style.setProperty("--w", size + "px");
+      t.style.setProperty("--r", (((h >>> 5) % 90) / 10 - 4.5).toFixed(1) + "deg");
+      t.style.setProperty("--y", "0px");
+      t.style.setProperty("--c", NOTE_C[(h >>> 12) % NOTE_C.length]);
+      t.style.setProperty("--p", PIN_C[(h >>> 15) % PIN_C.length]);
+      t.style.setProperty("--fs", Math.round(size / 9.5) + "px");
+      t.style.setProperty("--bs", Math.round(13 + size / 80) + "px");
+      t.style.animationDelay = Math.min(i, 20) * 35 + "ms";
+      t.tabIndex = 0; t.setAttribute("aria-label","Shoutout to " + d.to);
+      t.append(el("div","to",d.to));
+      if (d.gif) { const im = el("img"); im.src = d.gif; im.alt = ""; im.draggable = false; t.append(im); } else t.append(el("div","e",d.emoji || "🙏"));
+      t.append(el("div","why",d.why), el("div","from","From " + fromName(d)));
+      t.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); const i2 = layout.findIndex(n => n.el === t); stopTour(); tourIdx = i2; focusNote(i2); } };
+      w.append(t); layout.push({ el: t, w: size, h: 0, x: 0, y: 0, hsh: h });
+    });
+    /* masonry with jitter: columns sized to a wide, screen-shaped board */
+    const COLW = 370, GAP = 34;
+    const cols = Math.max(2, Math.round(Math.sqrt(layout.length * 1.9)));
+    const colH = new Array(cols).fill(40);
+    layout.forEach(n => {
+      n.h = n.el.offsetHeight || 380;
+      let c = 0; for (let k = 1; k < cols; k++) if (colH[k] < colH[c]) c = k;
+      n.x = 40 + c * COLW + (COLW - n.w) / 2 + ((n.hsh >>> 18) % 30 - 15);
+      n.y = colH[c] + ((n.hsh >>> 22) % 20);
+      colH[c] = n.y + n.h + GAP;
+      n.el.style.left = n.x + "px"; n.el.style.top = n.y + "px";
+    });
+    cam.W = 40 * 2 + cols * COLW; cam.H = Math.max(...colH) + 40;
+    w.style.width = cam.W + "px"; w.style.height = cam.H + "px";
+    if (focusedKey) { const i = layout.findIndex(n => n.el.dataset.key === focusedKey); if (i >= 0) layout[i].el.classList.add("focus"); }
+    if (!cam.touched) fit(false);
+  }
+
+  const queue = []; let spotting = false, spotT = 0;
+  function burst(emoji){
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let i = 0; i < 26; i++) { const s = el("span","burst",emoji); s.setAttribute("aria-hidden","true");
+      s.style.setProperty("--x", Math.random()*100 + "vw"); s.style.setProperty("--dx", (Math.random()*30-15) + "vw"); s.style.setProperty("--r", (Math.random()*360-180) + "deg");
+      s.style.setProperty("--s", (28 + Math.random()*56) + "px"); s.style.setProperty("--d", (2.4 + Math.random()*2) + "s"); s.style.setProperty("--delay", (Math.random()*0.9) + "s");
+      document.body.append(s); setTimeout(() => s.remove(), 5500); }
+  }
+  function enqueue(d){ queue.push(d); if (!spotting) nextSpot(); }
+  function nextSpot(){
+    clearTimeout(spotT); const d = queue.shift(); const spot = $("spot");
+    if (!d) { spotting = false; spot.hidden = true; return; }
+    spotting = true; const c = el("div","spotcard");
+    if (d.gif) { const im = el("img"); im.src = d.gif; im.alt = ""; c.append(im); } else c.append(el("div","e",d.emoji || "🙏"));
+    const fr = el("div","from"); fr.append("From "); fr.append(el("em",null, d.demo ? "the YAC" : fromName(d)));
+    c.append(el("div","lbl","Shoutout to"), el("div","to",d.to), el("div","why",d.why), fr);
+    spot.replaceChildren(c); spot.hidden = false; burst(d.gif ? "🎉" : (d.emoji || "🙏"));
+    spotT = setTimeout(nextSpot, Math.min(11000, 5000 + (d.why || "").length * 25));
+  }
+  $("spot").onclick = nextSpot;
+  document.addEventListener("keydown", ev => { if (!$("spot").hidden && (ev.key === "Escape" || ev.key === "ArrowRight" || ev.key === " ")) { ev.preventDefault(); nextSpot(); } });
+  $("bFull").onclick = () => { const r = document.documentElement; (r.requestFullscreen ? r.requestFullscreen() : Promise.reject()).catch(() => {}); };
+
+  async function load(){
+    const h = { "apikey": C.SUPABASE_KEY, "Content-Type": "application/json" };
+    if (C.SUPABASE_KEY.startsWith("eyJ")) h.Authorization = "Bearer " + C.SUPABASE_KEY;
+    const r = await fetch(C.SUPABASE_URL + "/rest/v1/rpc/get_board", { method: "POST", headers: h, body: JSON.stringify({ p_code: code, p_day: today }) });
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
+  async function poll(){
+    try {
+      rows = await load();
+      const v = items(), fresh = v.filter(x => !seen.has(x.key)); fresh.forEach(x => seen.add(x.key));
+      if (fresh.length || !primed) renderBoard();
+      if (primed) fresh.sort((a,b) => a.at - b.at).forEach(enqueue);
+      primed = true;
+    } catch (e) {}
+    setTimeout(poll, 3000);
+  }
+  async function open(c){
+    code = c; $("gateMsg").textContent = "Checking…";
+    try { rows = await load(); } catch (e) { $("gateMsg").textContent = "That passcode didn't work. Try again."; return; }
+    try { localStorage.setItem("yac-board-code", c); } catch (e) {}
+    $("gate").hidden = true; items().forEach(x => seen.add(x.key)); primed = true; renderBoard(); setTimeout(poll, 3000);
+  }
+  $("gateForm").onsubmit = ev => { ev.preventDefault(); open($("code").value.trim()); };
+  let saved = null; try { saved = localStorage.getItem("yac-board-code"); } catch (e) {}
+  if (saved) open(saved);
+})();
+</script>
+</body>
+</html>

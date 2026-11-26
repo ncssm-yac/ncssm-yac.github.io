@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YAC Shoutouts</title>
+<meta name="description" content="Shout out someone on the Young Alumni Council.">
+<link rel="icon" href="../assets/yakety.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap">
+<style>
+:root{--blue:#346094;--orange:#D57E00;--odeep:#A05F00;--mid:#1C2633;--paper:#F7F5F0;--card:#fff;--muted:#5A6878;--line:#E2E6EC;--sans:Montserrat,Verdana,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--mid);font-family:var(--sans);font-weight:500;font-size:16px;line-height:1.5;
+  padding:24px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.page{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--orange);flex:none}
+h1{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.5px;margin:8px 0 0}
+.lead{color:var(--muted);margin:8px 0 0}
+form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.step{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--odeep)}
+label,.lbl{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+select,textarea{border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 14px;font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mid);width:100%}
+textarea{min-height:90px;resize:vertical}
+.count{align-self:flex-end;font-size:12px;letter-spacing:0;text-transform:none;font-weight:500}
+.gifs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.gifs button{border:3px solid transparent;background:var(--paper);border-radius:12px;padding:0;cursor:pointer;overflow:hidden;aspect-ratio:1}
+.gifs img{width:100%;height:100%;object-fit:cover;display:block}
+.emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.emojis button{aspect-ratio:1;border:2px solid var(--line);background:var(--paper);border-radius:10px;font-size:22px;cursor:pointer;padding:0}
+[aria-pressed="true"]{border-color:var(--orange)!important;background:#FBEBD3!important}
+.linkish{background:none;border:0;padding:0;color:var(--odeep);font-weight:700;font-size:14px;cursor:pointer;align-self:flex-start}
+.primary{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:14px 22px;font-weight:700;font-size:16px;cursor:pointer}
+.primary:disabled{opacity:.55}
+.status{min-height:1.5em;font-size:15px;color:var(--odeep);font-weight:700;margin:0}
+.sent{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sent ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sent li{display:flex;gap:10px;align-items:center}
+.sent .v{width:40px;height:40px;flex:none;border-radius:8px;overflow:hidden;display:grid;place-items:center;font-size:22px}
+.sent .v img{width:100%;height:100%;object-fit:cover}
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="eyebrow"><span class="dot"></span>Young Alumni Council · Biweekly opener</div>
+    <h1>Shout out someone on the Council</h1>
+    <p class="lead">Pick a council member, say why you're thankful for them, and choose a GIF or emoji. Send three, one at a time. They pop up on the big screen.</p>
+  </header>
+  <form id="f" novalidate>
+    <div class="step" id="step">Shoutout 1 of 3</div>
+    <label for="from">Who are you?<select id="from"></select></label>
+    <label for="to">Who are you shouting out?<select id="to"></select></label>
+    <label for="why">A brief note<textarea id="why" maxlength="240" placeholder="Thanks for…"></textarea><span class="count" id="count">0 / 240</span></label>
+    <div id="vis" style="display:flex;flex-direction:column;gap:12px"></div>
+    <button class="primary" id="go" type="submit">Send shoutout</button>
+    <p class="status" id="status" role="status"></p>
+  </form>
+  <section class="sent" id="sentWrap" hidden><div class="eyebrow">Sent from this device today</div><ul id="sent"></ul></section>
+</main>
+<script src="config.js"></script>
+<script>
+(() => {
+  const C = window.YAC, $ = id => document.getElementById(id);
+  const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+  const d = new Date(), today = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+  const KEY = "yac-sent-" + today;
+  let sent = store.get(KEY) || [];
+  const cur = { emoji: C.EMOJI[0], gif: null, all: false };
+
+  const fromSel = $("from");
+  fromSel.append(Object.assign(el("option", null, "Choose your name"), { value: "" }));
+  C.ROSTER.forEach(n => fromSel.append(Object.assign(el("option", null, n), { value: n })));
+  fromSel.value = store.get("yac-from") || "";
+
+  function renderTo(){
+    const sel = $("to"), keep = sel.value; sel.replaceChildren(Object.assign(el("option", null, "Choose a council member"), { value: "" }));
+    const used = sent.map(s => s.to);
+    C.ROSTER.filter(n => n !== fromSel.value).forEach(n => { const o = Object.assign(el("option", null, used.includes(n) ? n + " (already sent)" : n), { value: n }); o.disabled = used.includes(n); sel.append(o); });
+    sel.value = used.includes(keep) ? "" : keep;
+  }
+  fromSel.onchange = () => { store.set("yac-from", fromSel.value); renderTo(); };
+
+  const STOP = new Set("the a an and or for to of in on at with you your is are was were be it this that my me i we our so very really just thanks thank".split(" "));
+  const words = t => (t || "").toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
+  function matches(note){
+    const ws = words(note);
+    return C.GIFS.map(g => { let s = 0; g.tags.forEach(t => { if (ws.some(w => w === t || (w.length > 3 && (w.startsWith(t) || t.startsWith(w))))) s += 2; }); return { g, s }; })
+      .filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.g);
+  }
+  function renderVis(){
+    const box = $("vis"); box.replaceChildren();
+    const m = matches($("why").value).slice(0, 6), showAll = cur.all || !m.length;
+    box.append(el("div", "lbl", showAll ? "Pick a GIF" : "GIFs that match your note"));
+    const grid = el("div", "gifs");
+    (showAll ? C.GIFS : m).forEach(g => {
+      const url = "gifs/" + g.file, b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", cur.gif === url ? "true" : "false"); b.setAttribute("aria-label", "GIF: " + g.tags.join(", "));
+      const im = el("img"); im.src = url; im.alt = ""; im.loading = "lazy"; b.append(im);
+      b.onclick = () => { cur.gif = cur.gif === url ? null : url; renderVis(); }; grid.append(b);
+    });
+    box.append(grid);
+    if (m.length) { const t = el("button", "linkish", cur.all ? "Show only matches" : "See all " + C.GIFS.length + " GIFs"); t.type = "button"; t.onclick = () => { cur.all = !cur.all; renderVis(); }; box.append(t); }
+    box.append(el("div", "lbl", "Or an emoji"));
+    const eg = el("div", "emojis");
+    C.EMOJI.forEach(e => { const b = el("button", null, e); b.type = "button"; b.setAttribute("aria-label", "Use " + e); b.setAttribute("aria-pressed", !cur.gif && cur.emoji === e ? "true" : "false"); b.onclick = () => { cur.emoji = e; cur.gif = null; renderVis(); }; eg.append(b); });
+    box.append(eg);
+  }
+  let t = 0;
+  $("why").oninput = () => { $("count").textContent = $("why").value.length + " / 240"; clearTimeout(t); t = setTimeout(renderVis, 300); };
+
+  function renderSent(){
+    $("step").textContent = sent.length >= C.GOAL ? "All " + C.GOAL + " sent. Thank you! You can send more if you like." : "Shoutout " + (sent.length + 1) + " of " + C.GOAL;
+    $("sentWrap").hidden = !sent.length; const ul = $("sent"); ul.replaceChildren();
+    sent.forEach(s => { const li = el("li"), v = el("span", "v"); if (s.gif) { const im = el("img"); im.src = s.gif; im.alt = ""; v.append(im); } else v.textContent = s.emoji;
+      const tx = el("div"); tx.append(el("b", null, s.to), document.createTextNode(" · " + s.why)); li.append(v, tx); ul.append(li); });
+  }
+
+  $("f").onsubmit = async ev => {
+    ev.preventDefault(); const st = $("status");
+    const to = $("to").value, why = $("why").value.trim(), from = fromSel.value;
+    if (!to || !why) { st.textContent = "Choose a person and write a brief note."; return; }
+    $("go").disabled = true; st.textContent = "Sending…";
+    const row = { to_name: to, why, from_name: from || null, emoji: cur.emoji, gif: cur.gif, day: today };
+    try {
+      const h = { "apikey": C.SUPABASE_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+      if (C.SUPABASE_KEY.startsWith("eyJ")) h.Authorization = "Bearer " + C.SUPABASE_KEY;
+      const r = await fetch(C.SUPABASE_URL + "/rest/v1/shoutouts", { method: "POST", headers: h, body: JSON.stringify(row) });
+      if (!r.ok) throw new Error(r.status);
+      sent.push({ to, why, emoji: cur.emoji, gif: cur.gif }); store.set(KEY, sent);
+      $("why").value = ""; $("count").textContent = "0 / 240"; cur.gif = null; cur.all = false;
+      st.textContent = sent.length >= C.GOAL ? "Sent! That's all " + C.GOAL + ". Thank you!" : "Sent! Watch the screen. " + (C.GOAL - sent.length) + " to go.";
+      renderTo(); renderVis(); renderSent(); scrollTo(0, 0);
+    } catch (e) { st.textContent = "That didn't go through. Check your connection and send again."; }
+    finally { $("go").disabled = false; }
+  };
+  renderTo(); renderVis(); renderSent();
+})();
+</script>
+</body>
+</html>
